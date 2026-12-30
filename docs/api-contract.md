@@ -8,6 +8,8 @@ Risk levels: `0` Low, `1` Moderate, `2` High, `3` Severe, `4` No Travel, `null` 
 
 Errors: non-2xx with `{"error": {"code": "string", "message": "human text", "fields": {"departure": "..."}}}`. `fields` appears only with `invalid_input` (400). Other codes: `no_route` (422), `routing_unavailable` (503), `weather_unavailable` (503), `weather_rate_limited` (503).
 
+`no_route` also covers identical places. Wrong paths, methods and crashes answer in the same shape with `not_found`, `method_not_allowed` and `internal_error`.
+
 ## GET /api/health
 `{"status": "ok"}`. No upstream calls. The frontend pings it on load to wake the free Render instance.
 
@@ -63,8 +65,8 @@ Response:
   "weather_grid_deg": 0.1
 }
 ```
-- `routes` stay in rank order, best first. Normally 3 entries.
-- `average_risk` is mile-weighted over known miles, `null` when every mile is unknown.
+- `routes` stay in rank order, best first. An `id` belongs to a path, not a rank, so `r2` can be rank 1. Normally 3 entries.
+- `average_risk` is mile-weighted over known miles, `null` when every mile is unknown. `worst_level` is `null` then too.
 - Checkpoints start at mile 0, repeat every `interval_mi`, and include the destination.
 - `segments` cover the whole geometry in order. `start_index` and `end_index` are inclusive and adjacent segments share a vertex. Vertices exist at every segment boundary.
 - `load_adjusted` is true when a load rule raised the wind level.
@@ -90,4 +92,5 @@ Response, hour `0` is departure:
 ```
 - `nodes` are `[lat, lon]` on a regular lattice of `step_deg`, only those near a route.
 - `wind[h][n]`, `rain[h][n]`, `snow[h][n]`, `risk[h][n]`: hour `h`, node `n`. Values may be `null`. `risk` already includes the load rules.
+- Wind is No Travel at or above its last threshold. Rain and snow are No Travel only above theirs.
 - All 49 hours arrive in one response, so the slider makes no network calls.

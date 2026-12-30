@@ -7,7 +7,7 @@ import requests
 from django.core.cache import cache
 
 from planner.domain import Point, UpstreamError
-from planner.routing import get_routes, osrm, valhalla
+from planner.routing import PARTIAL_CACHE_S, get_routes, osrm, valhalla
 from planner.routing.http import unavailable
 from tests.test_routing_alternatives import NORTH, SOUTH, STRAIGHT, drive
 
@@ -70,12 +70,13 @@ def test_only_one_route_exists(truck):
     assert truck.through.call_count == 4  # two offsets on two sides, then cached
 
 
-def test_failing_candidates_keep_the_held_route_but_are_not_cached(truck):
+def test_failing_candidates_keep_the_held_route_and_are_cached_briefly(truck, monkeypatch):
+    stored = Mock(wraps=cache.set)
+    monkeypatch.setattr(cache, "set", stored)
     truck.alternates.side_effect = by_costing([STRAIGHT], [NORTH])
     truck.through.side_effect = unavailable()
     assert len(get_routes(ORIGIN, DESTINATION, 40_000).routes) == 1
-    truck.through.side_effect = [NORTH, SOUTH, SOUTH]
-    assert len(get_routes(ORIGIN, DESTINATION, 40_000).routes) == 3
+    assert stored.call_args.args[2] == PARTIAL_CACHE_S
 
 
 def test_spur_candidate_is_retried_at_its_base_then_dropped(truck):

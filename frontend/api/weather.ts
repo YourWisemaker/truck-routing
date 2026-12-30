@@ -14,8 +14,15 @@ const FIXED_PARAMS = {
   timezone: 'GMT',
 }
 const MAX_POINTS = 100
+const TIMEOUT_MS = 6_000
 const COORDINATES = /^-?\d+(\.\d+)?(,-?\d+(\.\d+)?)*$/
 const HOUR = /^\d{4}-\d{2}-\d{2}T\d{2}:00$/
+
+/** Open-Meteo sometimes stalls a new connection. A second try usually answers at once. */
+async function fetchTwice(url: string): Promise<Response> {
+  const attempt = () => fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
+  return attempt().catch(attempt)
+}
 
 export async function GET(request: Request): Promise<Response> {
   const params = new URL(request.url).searchParams
@@ -34,7 +41,7 @@ export async function GET(request: Request): Promise<Response> {
 
   const query = new URLSearchParams({ latitude, longitude, start_hour, end_hour, ...FIXED_PARAMS })
   try {
-    const upstream = await fetch(`${FORECAST_URL}?${query}`, { signal: AbortSignal.timeout(20_000) })
+    const upstream = await fetchTwice(`${FORECAST_URL}?${query}`)
     return new Response(upstream.body, {
       status: upstream.status,
       headers: {

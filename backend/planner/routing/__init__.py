@@ -28,6 +28,7 @@ from planner.routing.path import Path, simplify
 log = logging.getLogger(__name__)
 
 CACHE_S = 24 * 3600
+PARTIAL_CACHE_S = 5 * 60
 SEARCH_BUDGET_S = 20
 OFFSET_SHARES = (0.1, 0.2)
 
@@ -45,9 +46,10 @@ def get_routes(origin: Point, destination: Point, load_lb: float) -> RouteSet:
         return cached
     errors: list[UpstreamError] = []
     routes = _search(origin, destination, load_lb, errors)
-    # A set cut short by an upstream hiccup must not stick for a day.
-    if len(routes.routes) == MAX_ROUTES or not errors:
-        cache.set(key, routes, CACHE_S)
+    # A set cut short by an upstream hiccup must not stick for a day, but the heatmap and an
+    # interval change right after the plan still need to see the same routes.
+    is_complete = len(routes.routes) == MAX_ROUTES or not errors
+    cache.set(key, routes, CACHE_S if is_complete else PARTIAL_CACHE_S)
     return routes
 
 

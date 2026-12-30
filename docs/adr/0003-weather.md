@@ -21,8 +21,8 @@ Picking a value for an ETA `t`. Open-Meteo documents `wind_speed_10m` as instant
 
 Call budget. Free limits are 600 calls per minute, 5,000 per hour, 10,000 per day. We count one call per location, including inside a multi-location request. So:
 - Points snap to a 0.1 degree grid and are deduplicated across all routes of a plan.
-- When a trip still exceeds the per-request point budget, the grid step is coarsened until it fits. The step used is returned as `weather_grid_deg`.
-- Locations are sent in batches, and results are cached in process by grid point.
+- When a trip still exceeds the point budget (320 for checkpoints, 170 for heatmap nodes, so one trip stays under the 600 a minute limit), the grid step is coarsened until it fits. The step is sized for 10 mile sampling, so switching between 10, 25 and 50 reuses the same forecasts. The step used is returned as `weather_grid_deg`.
+- Locations are sent in batches, and results are cached in process by grid point for 30 minutes.
 - Django reaches Open-Meteo through a relay function on our Vercel project (`frontend/api/weather.ts`), set by `WEATHER_API_URL`. The relay takes only coordinates and a time window, and Vercel's CDN caches good responses for 30 minutes.
 - HTTP 429 becomes `weather_rate_limited` with a clear message. No silent retry loop.
 
