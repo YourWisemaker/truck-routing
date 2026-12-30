@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: truck-routing-api
+    runtime: python
+    plan: free
+    region: oregon
+    rootDir: backend
+    buildCommand: pip install uv && uv sync --frozen --no-dev
+    # One process so every request shares the in-memory cache. Threads handle concurrent upstream I/O.
+    startCommand: uv run --no-dev gunicorn config.wsgi --workers 1 --threads 8 --timeout 120
+    healthCheckPath: /api/health
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: PYTHON_VERSION
+        value: 3.13.5

@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+.env*
+!.env.example
+.vercel
+.DS_Store
+.pytest_cache/
+.ruff_cache/
+.playwright-mcp/
+*.tsbuildinfo
