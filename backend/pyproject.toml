@@ -14,3 +14,15 @@ dev = [
     "pytest-django>=4.14.0",
     "ruff>=0.17.8",
 ]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+pythonpath = ["."]
+markers = ["live: calls real third-party APIs"]
+addopts = "-m 'not live'"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]

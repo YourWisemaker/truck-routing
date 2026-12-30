@@ -18,7 +18,7 @@ Each area is built in parallel. The contract and `domain.py` are the only shared
 - [x] Deploy a skeleton to Render and Vercel, test the APIs from there
 - [x] DNS and HTTPS for truckrouting.wisemaker.web.id
 - [x] Weather relay on Vercel (ADR 0003)
-- [ ] Routing: three distinct truck routes with real per-segment times
+- [x] Routing: three distinct truck routes with real per-segment times
 - [ ] Weather sampling, risk, load rules, ranking, heatmap endpoint
 - [ ] Web app: form, results, map, heatmap slider
 - [ ] Remove the temporary `/api/probe` endpoint
