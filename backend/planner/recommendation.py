@@ -94,7 +94,7 @@ def do_not_depart(candidates: list[Candidate]) -> bool:
 
 def explain(ranked: list[Candidate]) -> str:
     """Why the first candidate won, given candidates in rank order."""
-    warning = "Do not depart: every route has No Travel miles. " if do_not_depart(ranked) else ""
+    warning = "Every route has No Travel miles. " if do_not_depart(ranked) else ""
     return warning + _compare(ranked)
 
 

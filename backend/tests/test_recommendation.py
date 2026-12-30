@@ -82,7 +82,7 @@ def test_do_not_depart_only_when_every_route_has_no_travel_miles():
     assert do_not_depart([worse, blocked])
     assert rank([worse, blocked]) == [1, 0]
     assert explain([blocked, worse]) == (
-        "Do not depart: every route has No Travel miles. "
+        "Every route has No Travel miles. "
         "Fewest No Travel miles (1.0 vs 10.0 on the next best route)."
     )
 

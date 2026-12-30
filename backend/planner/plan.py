@@ -119,11 +119,6 @@ def notices(route_set: RouteSet, step: float) -> list[str]:
     checks = (
         (count < EXPECTED_ROUTES, f"Only {count} {routes_exist} for this trip."),
         (
-            not route_set.truck_profile,
-            "This trip is too long for the truck router, so routes and times are for a car. "
-            "Check truck restrictions before driving.",
-        ),
-        (
             step > GRID_STEPS_DEG[0],
             f"On a trip this long, nearby checkpoints share a forecast. Forecast points are "
             f"{step:g} degrees apart (about {step * 69:.0f} miles).",
