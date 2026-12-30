@@ -132,3 +132,10 @@ def test_point_at_interpolates():
     assert point_at(path, 25).lon == pytest.approx(-100.5)
     assert point_at(path, 0) == Point(40, -100)
     assert point_at(path, 100) == Point(40, -102)
+
+
+def test_simplify_keeps_the_time_spent_on_a_slow_stretch_of_straight_road():
+    slow = Step([Point(40, -100), Point(40, -99.81)], miles=10, seconds=1800, roads=())
+    fast = Step([Point(40, -99.81), Point(40, -98.86)], miles=50, seconds=3000, roads=())
+    path = simplify(build_path([slow, fast]))
+    assert path.seconds[path.miles.index(10)] == 1800

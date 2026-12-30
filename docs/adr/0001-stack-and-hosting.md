@@ -14,7 +14,7 @@ Frontend: React + Vite + TypeScript, static build on Vercel at `truckrouting.wis
 
 Backend: Django on Render free tier. Plain Django views returning `JsonResponse`. No Django REST Framework, no database, no ORM models, no sessions, no auth.
 
-Process model: one gunicorn worker with threads (`--workers 1 --threads 8`). The cache is an in-process dictionary, so one process means every request sees the same cache. Threads cover the concurrency we need because the work is waiting on upstream HTTP.
+Process model: one gunicorn worker with threads (`--workers 1 --threads 8`). The cache is an in-process dictionary, so one process means every request sees the same cache. Threads cover the concurrency we need because the work is waiting on upstream HTTP. At most three route searches run at once. Eight parallel coast to coast plans peaked at 612 MB without that cap and 254 MB with it, on a host with 512 MB.
 
 Cold start: Render free instances sleep after idle. The frontend pings `GET /api/health` on page load, and shows a "Waking the server" state until it answers. `/api/health` makes no upstream calls.
 

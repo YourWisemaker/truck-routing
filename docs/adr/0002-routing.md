@@ -23,9 +23,9 @@ The same server rejects trips over 1,500 km straight-line.
 
 1. Router: public Valhalla (FOSSGIS), `truck` costing. Vehicle gross weight sent to Valhalla is load weight plus a 35,000 lb tare (tractor and empty trailer). The total is capped at 80,000 lb, the US federal limit, because heavier values describe a permit load and would push the router onto odd roads.
 2. When truck costing returns fewer than 3 routes: ask for `auto` alternates, find the point where an auto alternate lies farthest from the routes already held, and re-route with truck costing through that point. The result is a truck route shaped like the car alternate. If that is still short of 3, try via-points beside the middle of the fastest route, 10% and then 20% of the trip length to either side.
-3. Filters on every candidate: drop it unless at least 20% of its length runs more than about a mile from every route already held, drop it if it takes over 1.4 times the fastest route, or if it contains a U-turn spur at the via-point.
+3. Filters on every candidate: drop it unless at least 20% of its length runs more than about a mile from each route already held, compared one at a time, drop it if it takes over 1.4 times the fastest route, or if it contains a U-turn spur at the via-point.
 4. If fewer than 3 distinct routes survive, return what exists with a notice. Never pad with duplicates.
-5. Trips over 1,500 km straight-line: OSRM demo server (car profile), its own alternates first, then the same offset via-points. The response has `truck_profile: false` and the UI shows it.
+5. Trips over 1,500 km straight-line (we switch at 927 miles, 1,492 km, to stay clear of the limit): OSRM demo server (car profile), its own alternates first, then the same offset via-points. The response has `truck_profile: false` and the UI shows it.
 6. ETAs: cumulative time along the shape from per-maneuver (Valhalla) or per-step (OSRM) durations, interpolated by distance inside a maneuver, instead of distance divided by trip average speed.
 7. Times are driving time. No hours-of-service rest breaks.
 

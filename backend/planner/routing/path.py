@@ -10,6 +10,8 @@ from planner.geo import distance_mi
 
 VERTEX_SPACING_MI = 0.05
 MAX_VERTICES = 2000
+MAX_TOLERANCE_DEG = 0.002
+PACE_CHANGE = 0.01
 
 
 @dataclass(frozen=True)
@@ -62,7 +64,7 @@ def _append_step(path: Path, step: Step) -> None:
     for a, b in zip(step.points, step.points[1:], strict=False):
         along.append(along[-1] + distance_mi(a, b))
     length = along[-1]
-    if not length:
+    if not length or not step.miles:
         return
     start_mile, start_second, kept = path.miles[-1], path.seconds[-1], 0.0
     last = len(along) - 1
@@ -101,18 +103,33 @@ def sample(path: Path, spacing_mi: float) -> list[Point]:
 
 
 def simplify(path: Path) -> Path:
-    """Drop vertices that barely change the drawn line. Kept ones keep exact miles and seconds."""
-    tolerance_deg = 0.002
+    """Drop vertices that barely change the drawn line or the ETAs between them."""
+    # Finer on short trips, where 0.002 degrees would cut across city blocks.
+    tolerance_deg = min(MAX_TOLERANCE_DEG, path.miles[-1] * 0.00005)
     keep = _douglas_peucker(path.points, tolerance_deg)
     while len(keep) > MAX_VERTICES:
         tolerance_deg *= 1.5
         keep = _douglas_peucker(path.points, tolerance_deg)
+    keep = sorted({*keep, *_pace_changes(path)})
     return Path(
         [path.points[i] for i in keep],
         [path.miles[i] for i in keep],
         [path.seconds[i] for i in keep],
         path.roads,
     )
+
+
+def _pace_changes(path: Path) -> list[int]:
+    """Vertices where the speed changes. Without them ETAs would average slow and fast road."""
+    pace = [
+        (path.seconds[i + 1] - path.seconds[i]) / (path.miles[i + 1] - path.miles[i])
+        for i in range(len(path.miles) - 1)
+    ]
+    return [
+        i
+        for i in range(1, len(pace))
+        if abs(pace[i] - pace[i - 1]) > PACE_CHANGE * min(pace[i], pace[i - 1])
+    ]
 
 
 def _douglas_peucker(points: list[Point], tolerance_deg: float) -> list[int]:

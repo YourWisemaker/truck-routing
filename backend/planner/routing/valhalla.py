@@ -57,8 +57,11 @@ def _request(
         raise no_route()
     if "trip" not in data:
         raise unavailable()
-    trips = [data["trip"], *(alternate["trip"] for alternate in data.get("alternates", []))]
-    return [build_path(_steps(trip)) for trip in trips]
+    try:
+        trips = [data["trip"], *(alternate["trip"] for alternate in data.get("alternates", []))]
+        return [build_path(_steps(trip)) for trip in trips]
+    except (KeyError, TypeError, IndexError) as error:
+        raise unavailable() from error
 
 
 def _steps(trip: dict) -> list[Step]:

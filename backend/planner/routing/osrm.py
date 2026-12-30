@@ -28,7 +28,10 @@ def _request(points: list[Point], deadline: float, **extra) -> list[Path]:
         raise no_route()
     if data.get("code") != "Ok":
         raise unavailable()
-    return [build_path(_steps(route)) for route in data["routes"]]
+    try:
+        return [build_path(_steps(route)) for route in data["routes"]]
+    except (KeyError, TypeError, IndexError) as error:
+        raise unavailable() from error
 
 
 def _steps(route: dict) -> list[Step]:

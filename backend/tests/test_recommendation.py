@@ -89,5 +89,5 @@ def test_do_not_depart_only_when_every_route_has_no_travel_miles():
 
 def test_single_route_and_total_tie():
     route = candidate(low=100)
-    assert explain([route]).startswith("Only one route exists")
+    assert explain([route]).startswith("This is the only route found")
     assert explain([route, route]) == "The top two routes tie on weather risk and driving time."

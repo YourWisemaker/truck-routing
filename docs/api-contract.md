@@ -8,7 +8,7 @@ Risk levels: `0` Low, `1` Moderate, `2` High, `3` Severe, `4` No Travel, `null` 
 
 Errors: non-2xx with `{"error": {"code": "string", "message": "human text", "fields": {"departure": "..."}}}`. `fields` appears only with `invalid_input` (400). Other codes: `no_route` (422), `routing_unavailable` (503), `weather_unavailable` (503), `weather_rate_limited` (503).
 
-`no_route` also covers identical places. Wrong paths, methods and crashes answer in the same shape with `not_found`, `method_not_allowed` and `internal_error`.
+Wrong paths, methods and crashes answer in the same shape with `not_found`, `method_not_allowed` and `internal_error`.
 
 ## GET /api/health
 `{"status": "ok"}`. No upstream calls. The frontend pings it on load to wake the free Render instance.
@@ -61,7 +61,7 @@ Response:
     "reason": "Lowest average risk (0.12 vs 0.31). No Severe or High miles on any route."
   },
   "truck_profile": true,
-  "notices": ["Only 2 distinct routes exist for this trip."],
+  "notices": ["Only 2 distinct routes found for this trip."],
   "weather_grid_deg": 0.1
 }
 ```

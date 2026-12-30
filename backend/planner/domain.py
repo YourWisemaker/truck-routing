@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)  # slots: a long trip holds hundreds of thousands
 class Point:
     lat: float
     lon: float
@@ -31,6 +31,7 @@ class Route:
 class RouteSet:
     routes: tuple[Route, ...]  # 1 to 3 distinct routes
     truck_profile: bool
+    complete: bool = True  # False when an outage cut the search for alternatives short
 
 
 class UpstreamError(Exception):

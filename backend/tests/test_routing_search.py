@@ -8,7 +8,7 @@ from django.core.cache import cache
 
 from planner.domain import Point, UpstreamError
 from planner.routing import PARTIAL_CACHE_S, get_routes, osrm, valhalla
-from planner.routing.http import unavailable
+from planner.routing.http import no_route, unavailable
 from tests.test_routing_alternatives import NORTH, SOUTH, STRAIGHT, drive
 
 ORIGIN, DESTINATION = Point(40, -100), Point(40, -96)
@@ -79,6 +79,14 @@ def test_failing_candidates_keep_the_held_route_and_are_cached_briefly(truck, mo
     assert stored.call_args.args[2] == PARTIAL_CACHE_S
 
 
+def test_an_outage_marks_the_search_incomplete_but_an_unreachable_via_point_does_not(truck):
+    truck.through.side_effect = unavailable()
+    assert not get_routes(ORIGIN, DESTINATION, 40_000).complete
+    cache.clear()
+    truck.through.side_effect = no_route()
+    assert get_routes(ORIGIN, DESTINATION, 40_000).complete
+
+
 def test_spur_candidate_is_retried_at_its_base_then_dropped(truck):
     via = Point(40.306, -98)
     spur = drive((40, -100), (40, -98), (40.306, -98), (40, -98), (40, -96), hours=4.5)
@@ -122,6 +130,8 @@ def answer(status: int, body) -> Mock:
         (DESTINATION, answer(400, {"error_code": 171}), "no_route", 422),
         (DESTINATION, answer(400, {"error_code": 100}), "routing_unavailable", 503),
         (DESTINATION, answer(429, {}), "routing_unavailable", 503),
+        (DESTINATION, answer(200, {"trip": None}), "routing_unavailable", 503),
+        (FAR_DESTINATION, answer(200, {"code": "Ok", "routes": [{}]}), "routing_unavailable", 503),
         (FAR_DESTINATION, answer(400, {"code": "NoRoute"}), "no_route", 422),
         (FAR_DESTINATION, answer(400, {"code": "InvalidQuery"}), "routing_unavailable", 503),
         (FAR_DESTINATION, answer(502, {}), "routing_unavailable", 503),

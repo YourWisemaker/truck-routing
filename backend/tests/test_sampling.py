@@ -16,9 +16,9 @@ def miles_of(route, interval):
         (110.0, 50, [0, 50, 100, 110]),
         (100.05, 50, [0, 50, 100.05]),
         (99.95, 50, [0, 50, 99.95]),
-        (100.2, 50, [0, 50, 100, 100.2]),
+        (100.3, 50, [0, 50, 100, 100.3]),
         (5.0, 25, [0, 5.0]),
-        (0.05, 25, [0.05]),
+        (0.05, 25, [0.0, 0.05]),
     ],
 )
 def test_checkpoint_miles(distance, interval, expected):
@@ -79,3 +79,9 @@ def test_level_change_on_an_existing_vertex_adds_nothing():
     points, segments = split_geometry(route, level_spans([0, 50, 100], [0, 3, 1]))
     assert points == list(route.points)
     assert [s["end_index"] for s in segments] == [1, 3, 4]
+
+
+def test_no_travel_at_the_destination_is_never_rounded_away():
+    stops = miles_of(straight_route(10.12), 5)
+    spans = level_spans(stops, [0] * (len(stops) - 1) + [4])
+    assert spans[-1].level == 4

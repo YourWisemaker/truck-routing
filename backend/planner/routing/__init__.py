@@ -5,6 +5,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from math import ceil
+from threading import BoundedSemaphore
 from time import monotonic
 
 from django.core.cache import cache
@@ -31,6 +32,8 @@ CACHE_S = 24 * 3600
 PARTIAL_CACHE_S = 5 * 60
 SEARCH_BUDGET_S = 20
 OFFSET_SHARES = (0.1, 0.2)
+# A coast to coast search needs about 60 MB and the host has 512.
+SEARCH_SLOTS = BoundedSemaphore(3)
 
 Through = Callable[[Point], Path]
 
@@ -44,18 +47,16 @@ def get_routes(origin: Point, destination: Point, load_lb: float) -> RouteSet:
     cached = cache.get(key)
     if cached:
         return cached
-    errors: list[UpstreamError] = []
-    routes = _search(origin, destination, load_lb, errors)
+    with SEARCH_SLOTS:
+        routes = cache.get(key) or _search(origin, destination, load_lb)
     # A set cut short by an upstream hiccup must not stick for a day, but the heatmap and an
     # interval change right after the plan still need to see the same routes.
-    is_complete = len(routes.routes) == MAX_ROUTES or not errors
-    cache.set(key, routes, CACHE_S if is_complete else PARTIAL_CACHE_S)
+    cache.set(key, routes, CACHE_S if routes.complete else PARTIAL_CACHE_S)
     return routes
 
 
-def _search(
-    origin: Point, destination: Point, load_lb: float, errors: list[UpstreamError]
-) -> RouteSet:
+def _search(origin: Point, destination: Point, load_lb: float) -> RouteSet:
+    errors: list[UpstreamError] = []
     deadline = monotonic() + SEARCH_BUDGET_S
     truck = distance_mi(origin, destination) <= valhalla.MAX_STRAIGHT_MI
     if truck:
@@ -67,7 +68,11 @@ def _search(
         held = add_distinct([], osrm.alternates(origin, destination, deadline))
         through = partial(_car_through, origin, destination, deadline)
     held = _add_offsets(held, through, errors)
-    return RouteSet(_to_routes(held), truck_profile=truck)
+    # A via-point nobody can drive to is an answer. Only an outage leaves the search unfinished.
+    outage = any(error.code == "routing_unavailable" for error in errors)
+    return RouteSet(
+        _to_routes(held), truck_profile=truck, complete=len(held) == MAX_ROUTES or not outage
+    )
 
 
 def _truck_through(

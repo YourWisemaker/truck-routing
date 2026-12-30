@@ -115,9 +115,17 @@ def checkpoint_json(stop: Checkpoint, eta: int, weather: Weather, risk: Assessme
 
 def notices(route_set: RouteSet, step: float) -> list[str]:
     count = len(route_set.routes)
-    routes_exist = "route exists" if count == 1 else "distinct routes exist"
+    noun = "distinct route" if count == 1 else "distinct routes"
     checks = (
-        (count < EXPECTED_ROUTES, f"Only {count} {routes_exist} for this trip."),
+        (
+            count < EXPECTED_ROUTES and route_set.complete,
+            f"Only {count} {noun} found for this trip.",
+        ),
+        (
+            not route_set.complete,
+            f"Only {count} {noun} found because the routing service stopped responding. "
+            "Try again in a few minutes.",
+        ),
         (
             step > GRID_STEPS_DEG[0],
             f"On a trip this long, nearby checkpoints share a forecast. Forecast points are "

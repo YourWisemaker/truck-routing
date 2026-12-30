@@ -6,7 +6,7 @@ from itertools import groupby, pairwise
 
 from planner.domain import Point, Route
 
-MIN_GAP_MI = 0.1
+MIN_GAP_MI = 0.2  # any closer and rounding to 0.1 mi can leave the destination no road at all
 
 
 @dataclass(frozen=True)
@@ -47,8 +47,8 @@ def checkpoint_at(route: Route, mile: float) -> Checkpoint:
 
 def checkpoints(route: Route, interval_mi: int) -> list[Checkpoint]:
     """Mile 0, every interval, and the destination, which replaces a multiple right next to it."""
-    miles = []
-    mile = 0
+    miles = [0.0]
+    mile = interval_mi
     while route.distance_mi - mile > MIN_GAP_MI:
         miles.append(float(mile))
         mile += interval_mi

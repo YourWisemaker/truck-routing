@@ -100,7 +100,7 @@ def explain(ranked: list[Candidate]) -> str:
 
 def _compare(ranked: list[Candidate]) -> str:
     if len(ranked) == 1:
-        return "Only one route exists for this trip, so there is nothing to compare it with."
+        return "This is the only route found, so there is nothing to compare it with."
     best, runner_up = ranked[:2]
     tied = []
     for criterion in CRITERIA:

@@ -112,7 +112,7 @@ def test_plan(client, fetched):
     }
     assert body["truck_profile"] is False
     assert body["weather_grid_deg"] == 0.1
-    assert body["notices"] == ["Only 2 distinct routes exist for this trip."]
+    assert body["notices"] == ["Only 2 distinct routes found for this trip."]
 
 
 def test_repeating_a_plan_reuses_weather(client, fetched):
