@@ -14,5 +14,10 @@ services:
         generateValue: true
       - key: ALLOWED_HOSTS
         value: ".onrender.com"
+      - key: CORS_ORIGINS
+        value: https://truckrouting.wisemaker.web.id
+      # Relay on Vercel, because Open-Meteo rate limits Render's shared IPs. See ADR 0003.
+      - key: WEATHER_API_URL
+        value: https://truckrouting.wisemaker.web.id/api/weather
       - key: PYTHON_VERSION
         value: 3.13.5

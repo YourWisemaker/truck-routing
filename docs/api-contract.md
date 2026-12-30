@@ -6,16 +6,10 @@ Conventions: every time is UTC ISO 8601 (`2027-01-02T14:00:00Z`). Coordinates in
 
 Risk levels: `0` Low, `1` Moderate, `2` High, `3` Severe, `4` No Travel, `null` unknown (no forecast).
 
-Errors: non-2xx with `{"error": {"code": "string", "message": "human text", "fields": {"departure": "..."}}}`. `fields` appears only with `invalid_input` (400). Other codes: `no_route` (422), `routing_unavailable` (503), `weather_unavailable` (503), `weather_rate_limited` (503), `geocoding_unavailable` (503).
+Errors: non-2xx with `{"error": {"code": "string", "message": "human text", "fields": {"departure": "..."}}}`. `fields` appears only with `invalid_input` (400). Other codes: `no_route` (422), `routing_unavailable` (503), `weather_unavailable` (503), `weather_rate_limited` (503).
 
 ## GET /api/health
 `{"status": "ok"}`. No upstream calls. The frontend pings it on load to wake the free Render instance.
-
-## GET /api/geocode?q=denver
-Up to 6 places in US, Canada, Mexico. `q` under 3 characters returns an empty list.
-```json
-{"results": [{"label": "Denver, Colorado, United States", "lat": 39.7392, "lon": -104.9848}]}
-```
 
 ## POST /api/plan
 Request (the same trip fields are used by `/api/heatmap`):
@@ -70,6 +64,7 @@ Response:
 }
 ```
 - `routes` stay in rank order, best first. Normally 3 entries.
+- `average_risk` is mile-weighted over known miles, `null` when every mile is unknown.
 - Checkpoints start at mile 0, repeat every `interval_mi`, and include the destination.
 - `segments` cover the whole geometry in order. `start_index` and `end_index` are inclusive and adjacent segments share a vertex. Vertices exist at every segment boundary.
 - `load_adjusted` is true when a load rule raised the wind level.
