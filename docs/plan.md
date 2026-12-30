@@ -37,6 +37,7 @@ Run on the hosted app after each release. Last run: 2026-12-31.
 - [x] Bad input is rejected with a message for each field
 - [x] Each route's miles by level add up to its distance
 - [x] Load rules on real wind: Roswell to Albuquerque, Jan 3, at 42,000 and 29,000 lb
+- [x] Cold start after 35 idle minutes: server awake in 18 s, first plan at 28 s, "Waking the server" shown
 
 ## Still open
 - [ ] Record the walkthrough ([script](walkthrough.md))
