@@ -1,4 +1,5 @@
 import {
+  type FitBoundsOptions,
   LngLatBounds,
   Map as MapLibreMap,
   Marker,
@@ -9,12 +10,13 @@ import {
 } from 'maplibre-gl'
 // MapLibre looks for its worker next to its own file, which bundling moves.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
-import type { Checkpoint, Heatmap, Plan, Route } from '../api/types'
+import type { Heatmap, Plan, Route } from '../api/types'
 import type { HeatLayer } from '../lib/risk'
 import { createTruckLocator } from '../lib/routeProgress'
 import { addHeatmapLayer, type HeatmapLayer } from './heatmapLayer'
 import {
   addRouteLayers,
+  clearPlanData,
   CHECKPOINT_LAYER,
   highlightCheckpoint,
   highlightRoute,
@@ -36,6 +38,7 @@ const ATTRIBUTION = 'Weather: <a href="https://open-meteo.com/">Open-Meteo</a>'
 
 const SMALL_MAP_PX = 640
 const LAYER_SWITCH_PX = 44
+const PIN_ROOM_PX = 24
 
 export interface MapEvents {
   onReady(): void
@@ -60,29 +63,57 @@ export function createMapController(container: HTMLElement, events: MapEvents) {
     dragRotate: false,
     pitchWithRotate: false,
   })
-  const isSmall = container.clientWidth < SMALL_MAP_PX
-  // On a phone the buttons would hide the trip's ends. Pinch and double tap do the same.
-  if (!isSmall) map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
+  map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
   map.touchZoomRotate.disableRotation()
 
   const originMarker = new Marker({ element: pin('pin pin-origin') })
   const destinationMarker = new Marker({ element: pin('pin pin-destination') })
   const truckMarker = new Marker({ element: pin('pin pin-truck') })
   const popupContent = document.createElement('div')
-  const popup = new Popup({ closeOnClick: false, maxWidth: '280px', offset: 14, focusAfterOpen: false })
+  const popup = new Popup({
+    closeOnClick: false,
+    maxWidth: '290px',
+    offset: 14,
+    focusAfterOpen: false,
+    // Keeps the popup from opening behind the shading switch.
+    padding: { top: LAYER_SWITCH_PX + 24, right: 0, bottom: 0, left: 0 },
+  })
   popup.setDOMContent(popupContent)
 
   const heatState: { layer: HeatLayer; hour: number } = { layer: 'risk', hour: 0 }
   let heatmapLayer: HeatmapLayer | null = null
+  /** The plan the map is framed on, until the user moves the map away from it. */
+  let framed: Plan | null = null
+  let framedSize = ''
   let locateTruck: ((hour: number) => [number, number]) | null = null
 
   const labelLayer = () => map.getStyle().layers.find((layer) => layer.type === 'symbol')?.id
+  const size = () => `${container.clientWidth}x${container.clientHeight}`
+
+  /** On a narrow map the open credits would cover the routes. Their button stays. */
+  function foldCredits() {
+    if (container.clientWidth >= SMALL_MAP_PX) return
+    const shown = 'maplibregl-compact-show'
+    container.querySelector(`.${shown}`)?.classList.remove(shown)
+  }
+
+  function frame(plan: Plan, options: FitBoundsOptions = {}) {
+    const bounds = new LngLatBounds()
+    for (const route of plan.routes) for (const point of route.geometry) bounds.extend(point)
+    const side = Math.max(PIN_ROOM_PX, Math.min(container.clientWidth, container.clientHeight) * 0.08)
+    framed = plan
+    framedSize = size()
+    map.fitBounds(bounds, {
+      padding: { top: side + LAYER_SWITCH_PX, left: side, right: side, bottom: side },
+      ...options,
+    })
+  }
+
   const drawHeatmap = () => heatmapLayer?.draw(heatState.layer, heatState.hour)
 
   map.once('style.load', () => {
     addRouteLayers(map, labelLayer())
-    // The credits start folded behind their button where they would cover the map.
-    if (isSmall) container.querySelector('.maplibregl-ctrl-attrib-button')?.dispatchEvent(new Event('click'))
+    foldCredits()
     events.onReady()
   })
   map.on('error', () => {
@@ -99,7 +130,24 @@ export function createMapController(container: HTMLElement, events: MapEvents) {
     map.on('mouseenter', layer, () => (map.getCanvas().style.cursor = 'pointer'))
     map.on('mouseleave', layer, () => (map.getCanvas().style.cursor = ''))
   }
-  popup.on('close', () => events.onSelectCheckpoint(null))
+  map.on('movestart', (event) => {
+    if (event.originalEvent) framed = null
+  })
+  map.on('resize', () => {
+    foldCredits()
+    if (framed && size() !== framedSize) frame(framed, { animate: false })
+  })
+  // MapLibre also reports closes made from code, which must not drop the selection.
+  let isClosing = false
+  popup.on('close', () => {
+    if (!isClosing) events.onSelectCheckpoint(null)
+  })
+
+  function closePopup() {
+    isClosing = true
+    popup.remove()
+    isClosing = false
+  }
 
   return {
     popupContent,
@@ -112,15 +160,18 @@ export function createMapController(container: HTMLElement, events: MapEvents) {
     },
 
     fitPlan(plan: Plan) {
-      const bounds = new LngLatBounds()
-      for (const route of plan.routes) for (const point of route.geometry) bounds.extend(point)
+      framed = null
       // The timeline has just appeared under the map, before MapLibre noticed the new height.
       map.resize()
-      const { clientWidth, clientHeight } = container
-      const side = Math.min(clientWidth, clientHeight) * 0.08
-      map.fitBounds(bounds, {
-        padding: { top: side + LAYER_SWITCH_PX, left: side, right: side, bottom: side },
-      })
+      frame(plan)
+    },
+
+    clear() {
+      framed = null
+      locateTruck = null
+      clearPlanData(map)
+      closePopup()
+      for (const marker of [originMarker, destinationMarker, truckMarker]) marker.remove()
     },
 
     selectRoute(route: Route) {
@@ -129,18 +180,15 @@ export function createMapController(container: HTMLElement, events: MapEvents) {
       truckMarker.setLngLat(locateTruck(heatState.hour)).addTo(map)
     },
 
-    selectCheckpoint(routeId: string, index: number | null, checkpoint: Checkpoint | null) {
-      highlightCheckpoint(map, routeId, index)
-      if (!checkpoint) {
-        popup.remove()
-        return
-      }
+    selectCheckpoint(route: Route, index: number | null, hasPopup: boolean) {
+      highlightCheckpoint(map, route.id, index)
+      if (index === null || !hasPopup) closePopup()
+      if (index === null) return
+      const checkpoint = route.checkpoints[index]
       const at: [number, number] = [checkpoint.lon, checkpoint.lat]
       popup.setLngLat(at)
-      if (!popup.isOpen()) popup.addTo(map)
-      // On a phone the map is barely taller than the popup, so make room for it.
-      if (isSmall) map.easeTo({ center: at, offset: [0, container.clientHeight * 0.4] })
-      else if (!map.getBounds().contains(at)) map.easeTo({ center: at })
+      if (hasPopup && !popup.isOpen()) popup.addTo(map)
+      if (!map.getBounds().contains(at)) map.easeTo({ center: at })
     },
 
     setHeatmap(heatmap: Heatmap | null) {

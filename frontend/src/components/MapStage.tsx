@@ -1,10 +1,12 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import type { Route } from '../api/types'
 import { useHeatmap } from '../hooks/useHeatmap'
+import { useIsCompact } from '../hooks/useIsCompact'
 import type { PlanResult } from '../hooks/usePlan'
 import { createClock } from '../lib/clock'
 import type { HeatLayer } from '../lib/risk'
 import { tripKey } from '../lib/trip'
+import { CheckpointSheet } from './CheckpointSheet'
 import { HeatmapStatus } from './HeatmapStatus'
 import { Legend } from './Legend'
 import { MapBoundary } from './MapBoundary'
@@ -30,6 +32,7 @@ interface Props {
 
 export function MapStage(props: Props) {
   const { result, route, checkpointIndex, onSelectRoute, onSelectCheckpoint } = props
+  const isCompact = useIsCompact()
   const [layer, setLayer] = useState<HeatLayer>('risk')
   const trip = result?.trip ?? null
   const key = trip && tripKey(trip)
@@ -37,6 +40,8 @@ export function MapStage(props: Props) {
   // oxlint-disable-next-line react/exhaustive-deps
   const clock = useMemo(() => createClock(), [key])
   const { heatmap, status, retry } = useHeatmap(trip)
+  const checkpoint =
+    (isCompact && checkpointIndex !== null && route?.checkpoints[checkpointIndex]) || null
 
   return (
     <section className="stage" aria-label="Map and forecast">
@@ -48,6 +53,7 @@ export function MapStage(props: Props) {
               route={route}
               tripKey={key}
               zone={trip?.origin.zone ?? 'UTC'}
+              hasPopup={!isCompact}
               checkpointIndex={checkpointIndex}
               heatmap={heatmap}
               layer={layer}
@@ -71,10 +77,25 @@ export function MapStage(props: Props) {
         )}
       </div>
       {trip && route && (
-        <>
-          <Legend layer={layer} thresholds={heatmap?.thresholds} />
-          <Timeline route={route} departure={trip.departure} zone={trip.origin.zone} clock={clock} />
-        </>
+        <div className="map-footer">
+          {/* Kept mounted under the sheet, so the slider and playback carry on. */}
+          <div inert={checkpoint !== null}>
+            <Legend layer={layer} thresholds={heatmap?.thresholds} />
+            <Timeline
+              route={route}
+              departure={trip.departure}
+              zone={trip.origin.zone}
+              clock={clock}
+            />
+          </div>
+          {checkpoint && (
+            <CheckpointSheet
+              checkpoint={checkpoint}
+              zone={trip.origin.zone}
+              onClose={() => onSelectCheckpoint(null)}
+            />
+          )}
+        </div>
       )}
     </section>
   )

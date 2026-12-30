@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { Route } from '../api/types'
-import { formatAmount } from '../lib/format'
-import { formatDayTime, zoneLabel } from '../lib/time'
+import { formatPrecipitation, formatWind } from '../lib/format'
+import { formatDay, formatTime, zoneLabel } from '../lib/time'
 import { LevelBadge } from './LevelBadge'
 
 interface Props {
@@ -13,6 +13,11 @@ interface Props {
 
 export function CheckpointTable({ route, zone, activeIndex, onSelect }: Props) {
   const activeRow = useRef<HTMLTableRowElement>(null)
+
+  const etas = route.checkpoints.map(({ eta }) => new Date(eta))
+  const zones = etas.map((eta) => zoneLabel(eta, zone))
+  // Clocks can change during the drive. Then one label in the header would be wrong for some rows.
+  const isOneZone = zones.every((label) => label === zones[0])
 
   useEffect(() => {
     activeRow.current?.scrollIntoView({ block: 'nearest' })
@@ -27,7 +32,7 @@ export function CheckpointTable({ route, zone, activeIndex, onSelect }: Props) {
       <thead>
         <tr>
           <th scope="col">Mile</th>
-          <th scope="col">ETA ({zoneLabel(new Date(route.checkpoints[0].eta), zone)})</th>
+          <th scope="col">ETA{isOneZone && ` (${zones[0]})`}</th>
           <th scope="col">
             Wind <span className="unit">mph</span>
           </th>
@@ -54,10 +59,13 @@ export function CheckpointTable({ route, zone, activeIndex, onSelect }: Props) {
                   {Math.round(checkpoint.mile).toLocaleString('en-US')}
                 </button>
               </th>
-              <td>{formatDayTime(new Date(checkpoint.eta), zone)}</td>
-              <td>{formatAmount(checkpoint.wind_mph, 0)}</td>
-              <td>{formatAmount(checkpoint.rain_in_hr, 2)}</td>
-              <td>{formatAmount(checkpoint.snow_in_hr, 1)}</td>
+              <td>
+                <span className="day">{formatDay(etas[index], zone)}</span> {formatTime(etas[index], zone)}
+                {!isOneZone && ` ${zones[index]}`}
+              </td>
+              <td>{formatWind(checkpoint.wind_mph)}</td>
+              <td>{formatPrecipitation(checkpoint.rain_in_hr)}</td>
+              <td>{formatPrecipitation(checkpoint.snow_in_hr)}</td>
               <td>
                 <LevelBadge level={checkpoint.level} />
                 {checkpoint.load_adjusted && <span className="raised">raised for load weight</span>}

@@ -244,6 +244,10 @@ export function setPlanData(map: MapLibreMap, plan: Plan) {
   fitCheckpointsToInterval(map, plan)
 }
 
+export function clearPlanData(map: MapLibreMap) {
+  for (const id of [SEGMENTS, ROUTES, CHECKPOINTS]) map.getSource<GeoJSONSource>(id)?.setData(EMPTY)
+}
+
 export function highlightRoute(map: MapLibreMap, routeId: string) {
   map.setFilter('other-casing', notInRoute(routeId))
   map.setFilter('other-known', ['all', notInRoute(routeId), isKnown])

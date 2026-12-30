@@ -119,7 +119,9 @@ button {
   border-right: 1px solid var(--rule);
 }
 
+/* Positioned, so visually hidden text inside scrolls with it and cannot stretch the page. */
 .panel-body {
+  position: relative;
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -235,6 +237,7 @@ button {
 
 .trip {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   padding: 16px var(--gutter);
 }
@@ -385,6 +388,11 @@ button {
   gap: 12px;
 }
 
+.trip-summary > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .trip-places {
   font-weight: 700;
 }
@@ -485,6 +493,7 @@ button {
 
 .route-roads {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 4px 12px;
 }
@@ -840,6 +849,44 @@ button {
   color: var(--muted);
 }
 
+/* Checkpoint details on small screens take the place of the legend and slider */
+
+.map-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.map-footer > * {
+  grid-area: 1 / 1;
+}
+
+.map-footer > [inert] {
+  visibility: hidden;
+}
+
+.checkpoint-sheet {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  padding: 10px 4px 10px 16px;
+  border-top: 1px solid var(--rule);
+  background: var(--surface);
+}
+
+.checkpoint-sheet .detail {
+  flex: 1;
+  max-width: 420px;
+}
+
+.checkpoint-sheet button {
+  width: 44px;
+  height: 44px;
+  margin-top: -8px;
+  border: 0;
+  background: none;
+  font-size: 1.5rem;
+}
+
 /* Timeline */
 
 .timeline {
@@ -940,6 +987,33 @@ button {
   color: var(--muted);
 }
 
+@media (max-width: 800px), (max-height: 600px) {
+  .map-tools {
+    top: 8px;
+    left: 8px;
+  }
+
+  .map-tools .segmented {
+    padding: 0;
+    border: 0;
+  }
+
+  .map-tools legend {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .map-tools .segmented span {
+    min-width: 0;
+    padding: 0 11px;
+    background: var(--surface);
+  }
+
+  .map-tools .segmented input:checked + span {
+    background: var(--ink);
+  }
+}
+
 /* Narrow screens: map and slider on top, panel scrolling below */
 
 @media (max-width: 800px) {
@@ -983,31 +1057,6 @@ button {
     text-underline-offset: 3px;
   }
 
-  .map-tools {
-    top: 8px;
-    left: 8px;
-  }
-
-  .map-tools .segmented {
-    padding: 0;
-    border: 0;
-  }
-
-  .map-tools legend {
-    position: absolute;
-    clip-path: inset(50%);
-  }
-
-  .map-tools .segmented span {
-    min-width: 0;
-    padding: 0 11px;
-    background: var(--surface);
-  }
-
-  .map-tools .segmented input:checked + span {
-    background: var(--ink);
-  }
-
   .legend {
     padding: 6px 12px;
   }
@@ -1047,6 +1096,25 @@ button {
 
   .checkpoints :is(th, td) {
     padding-inline: 3px;
+  }
+
+  .day {
+    display: block;
+  }
+
+  .checkpoints td:nth-child(2) {
+    line-height: 1.25;
+  }
+
+  /* On a phone the buttons would hide the trip's ends. Pinch and double tap do the same. */
+  .map-canvas .maplibregl-ctrl-group {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panel-body {
+    scroll-behavior: smooth;
   }
 }
 

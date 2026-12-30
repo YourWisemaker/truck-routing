@@ -27,7 +27,8 @@ export function PlaceField({ label, value, error, onChange }: Props) {
   const { status, places } = usePlaceSearch(query)
 
   const isOpen = isFocused && query !== null && places.length > 0
-  const active = Math.min(activeIndex, places.length - 1)
+  // While searching, the list still answers the previous text, so the keyboard cannot pick from it.
+  const active = status === 'done' ? Math.min(activeIndex, places.length - 1) : -1
   const message = places.length === 0 ? MESSAGES[status] : null
 
   function type(next: string) {
@@ -54,7 +55,7 @@ export function PlaceField({ label, value, error, onChange }: Props) {
     const action = actions[event.key]
     if (!action) return
     event.preventDefault()
-    action()
+    if (active >= 0 || event.key === 'Escape') action()
   }
 
   return (
@@ -70,7 +71,7 @@ export function PlaceField({ label, value, error, onChange }: Props) {
             aria-autocomplete="list"
             aria-expanded={isOpen}
             aria-controls={listId}
-            aria-activedescendant={isOpen ? `${listId}-${active}` : undefined}
+            aria-activedescendant={isOpen && active >= 0 ? `${listId}-${active}` : undefined}
             placeholder="City or address"
             value={text}
             onChange={(event) => type(event.target.value)}

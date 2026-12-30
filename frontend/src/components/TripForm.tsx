@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
+import { flushSync } from 'react-dom'
 import type { IntervalMi } from '../api/types'
-import { wallTimeToUtc, zoneLabel } from '../lib/time'
-import { exampleDraft, validateTrip, type Trip, type TripDraft, type TripErrors } from '../lib/trip'
+import { nextQuarterHour, wallTimeToUtc, zoneLabel } from '../lib/time'
+import { exampleDraft, validateTrip, type Place, type Trip, type TripDraft, type TripErrors } from '../lib/trip'
 import { Field } from './Field'
 import { PlaceField } from './PlaceField'
 import { Segmented } from './Segmented'
@@ -10,7 +11,6 @@ import { TripSummary } from './TripSummary'
 interface Props {
   isOpen: boolean
   submittedTrip: Trip | null
-  isPlanning: boolean
   serverErrors: TripErrors
   onSubmit: (trip: Trip) => void
   onEdit: () => void
@@ -26,12 +26,13 @@ function departureZone({ origin, departure }: TripDraft) {
 }
 
 export function TripForm(props: Props) {
-  const { isOpen, submittedTrip, isPlanning, serverErrors, onSubmit, onEdit, onIntervalChange } = props
+  const { isOpen, submittedTrip, serverErrors, onSubmit, onEdit, onIntervalChange } = props
   const [draft, setDraft] = useState(() => exampleDraft(new Date()))
   const [ownErrors, setOwnErrors] = useState<TripErrors>({})
   // Server errors describe the values that were sent, so any edit retires them.
   const [retiredErrors, setRetiredErrors] = useState<TripErrors | null>(null)
   const errors = { ...(serverErrors === retiredErrors ? null : serverErrors), ...ownErrors }
+  const [isDepartureTyped, setIsDepartureTyped] = useState(false)
   const zone = departureZone(draft)
 
   const update = (change: Partial<TripDraft>) => {
@@ -40,11 +41,20 @@ export function TripForm(props: Props) {
     setRetiredErrors(serverErrors)
   }
 
-  function submit(event: FormEvent) {
+  function changeOrigin(origin: Place | null) {
+    // "Leaving now" means something else on another clock, unless the driver chose the time.
+    const isDefault = origin && !isDepartureTyped
+    update(isDefault ? { origin, departure: nextQuarterHour(new Date(), origin.zone) } : { origin })
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const { trip, errors: found } = validateTrip(draft, new Date())
-    setOwnErrors(found ?? {})
+    // The errors must be on the page before the first one can take focus.
+    const form = event.currentTarget
+    flushSync(() => setOwnErrors(found ?? {}))
     if (trip) onSubmit(trip)
+    else form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
   }
 
   return (
@@ -56,7 +66,7 @@ export function TripForm(props: Props) {
             label="Origin"
             value={draft.origin}
             error={errors.origin}
-            onChange={(origin) => update({ origin })}
+            onChange={changeOrigin}
           />
           <PlaceField
             label="Destination"
@@ -75,7 +85,10 @@ export function TripForm(props: Props) {
                   {...aria}
                   type="datetime-local"
                   value={draft.departure}
-                  onChange={(event) => update({ departure: event.target.value })}
+                  onChange={(event) => {
+                    setIsDepartureTyped(true)
+                    update({ departure: event.target.value })
+                  }}
                 />
               )}
             </Field>
@@ -100,12 +113,13 @@ export function TripForm(props: Props) {
         value={draft.intervalMi}
         onChange={(intervalMi) => {
           update({ intervalMi })
-          onIntervalChange(intervalMi)
+          // An open form is a trip still being written, so it waits for the button.
+          if (!isOpen) onIntervalChange(intervalMi)
         }}
       />
       {isOpen && (
-        <button type="submit" className="primary-button" disabled={isPlanning}>
-          {isPlanning ? 'Comparing routes' : 'Compare routes'}
+        <button type="submit" className="primary-button">
+          Compare routes
         </button>
       )}
     </form>

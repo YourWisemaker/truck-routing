@@ -23,9 +23,9 @@ Each area is built in parallel. The contract and `domain.py` are the only shared
 - [x] Web app: form, results, map, heatmap slider
 - [x] Remove the temporary `/api/probe` endpoint
 - [x] End to end run against real APIs
-- [ ] Independent review, fix what is real
+- [x] Independent review, fix what is real
 - [ ] Deploy, then run the live checks below
-- [ ] README, AGENTS.md, CLAUDE.md, walkthrough script
+- [x] README, AGENTS.md, CLAUDE.md, walkthrough script
 
 ## Live checks
 Run on the hosted app after each release.

@@ -21,18 +21,14 @@ interface ActiveCheckpoint {
 
 export default function App() {
   const server = useServerWake()
-  const { result: lastResult, pending, failure, run } = usePlan()
+  const { result, pending, failure, run } = usePlan()
   const [isEditing, setIsEditing] = useState(true)
   const [isPanelOpen, setIsPanelOpen] = useState(true)
   const [selection, setSelection] = useState<Selection | null>(null)
   const [active, setActive] = useState<ActiveCheckpoint | null>(null)
 
   // The trip the driver asked for last. Never the form's text, which may have changed since.
-  const trip = pending ?? failure?.trip ?? lastResult?.trip ?? null
-  // Advice for an earlier trip must not stand next to a different trip that failed.
-  const isStale = failure && lastResult && tripKey(failure.trip) !== tripKey(lastResult.trip)
-  const result = isStale ? null : lastResult
-
+  const trip = pending ?? failure?.trip ?? result?.trip ?? null
   const plan = result?.plan ?? null
   const key = result && tripKey(result.trip)
   // A selection outlives a new checkpoint interval, but not a new trip.
@@ -44,7 +40,7 @@ export default function App() {
   const checkpointIndex = active?.plan === plan && active?.routeId === routeId ? active!.index : null
 
   const fieldErrors = failure?.error.fields ?? {}
-  const isFormOpen = isEditing || !result || Object.keys(fieldErrors).length > 0
+  const isFormOpen = isEditing || !trip || Object.keys(fieldErrors).length > 0
 
   function submit(next: Trip) {
     setIsEditing(false)
@@ -80,7 +76,6 @@ export default function App() {
           <TripForm
             isOpen={isFormOpen}
             submittedTrip={trip}
-            isPlanning={pending !== null}
             serverErrors={fieldErrors}
             onSubmit={submit}
             onEdit={() => setIsEditing(true)}

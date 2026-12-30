@@ -14,6 +14,8 @@ interface Props {
   /** Changes when a different trip is shown, which is when the map should reframe. */
   tripKey: string | null
   zone: string
+  /** Off on small screens, where the checkpoint is shown under the map. */
+  hasPopup: boolean
   checkpointIndex: number | null
   heatmap: Heatmap | null
   layer: HeatLayer
@@ -23,7 +25,7 @@ interface Props {
 }
 
 export default function MapView(props: Props) {
-  const { plan, route, tripKey, zone, checkpointIndex, heatmap, layer, clock } = props
+  const { plan, route, tripKey, zone, hasPopup, checkpointIndex, heatmap, layer, clock } = props
   const container = useRef<HTMLDivElement>(null)
   const [controller, setController] = useState<MapController | null>(null)
   const onSelectRoute = useEffectEvent(props.onSelectRoute)
@@ -44,6 +46,7 @@ export default function MapView(props: Props) {
 
   useEffect(() => {
     if (plan) controller?.showPlan(plan)
+    else controller?.clear()
   }, [controller, plan])
 
   const fitPlan = useEffectEvent(() => {
@@ -58,8 +61,8 @@ export default function MapView(props: Props) {
   }, [controller, route])
 
   useEffect(() => {
-    if (route) controller?.selectCheckpoint(route.id, checkpointIndex, checkpoint)
-  }, [controller, route, checkpointIndex, checkpoint])
+    if (route) controller?.selectCheckpoint(route, checkpointIndex, hasPopup)
+  }, [controller, route, checkpointIndex, hasPopup])
 
   useEffect(() => controller?.setHeatmap(heatmap), [controller, heatmap])
   useEffect(() => controller?.setLayer(layer), [controller, layer])
@@ -71,6 +74,7 @@ export default function MapView(props: Props) {
     <>
       <div ref={container} className="map-canvas" role="region" aria-label="Route map" />
       {controller &&
+        hasPopup &&
         checkpoint &&
         createPortal(<CheckpointDetail checkpoint={checkpoint} zone={zone} />, controller.popupContent)}
     </>

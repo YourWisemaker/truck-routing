@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ApiError, postPlan } from '../api/client'
 import type { Plan } from '../api/types'
-import { toRequest, type Trip } from '../lib/trip'
+import { toRequest, tripKey, type Trip } from '../lib/trip'
 
 export interface PlanResult {
   trip: Trip
@@ -13,7 +13,10 @@ const asApiError = (error: unknown) =>
     ? error
     : new ApiError('unexpected', 'The server sent an answer this page cannot read. Try again.')
 
-/** Runs one plan request at a time. The last result stays available until the next one lands. */
+/**
+ * Runs one plan request at a time. The last result stays until the next one lands, but not past
+ * the failure of a different trip: advice for one trip must not stand next to another.
+ */
 export function usePlan() {
   const [result, setResult] = useState<PlanResult | null>(null)
   const [pending, setPending] = useState<Trip | null>(null)
@@ -35,6 +38,7 @@ export function usePlan() {
     } catch (error) {
       if (abort.signal.aborted) return
       setFailure({ trip, error: asApiError(error) })
+      setResult((last) => (last && tripKey(last.trip) === tripKey(trip) ? last : null))
     }
     setPending(null)
   }

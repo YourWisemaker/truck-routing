@@ -2,11 +2,17 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from './App'
-import type { TripRequest } from './api/types'
+import type { Plan, TripRequest } from './api/types'
 import { mockPlan } from './mocks/plan'
 
 // WebGL does not exist in jsdom. The map is covered by browser checks.
-vi.mock('./map/MapView', () => ({ default: () => null }))
+const mapPlans: (Plan | null)[] = []
+vi.mock('./map/MapView', () => ({
+  default: ({ plan }: { plan: Plan | null }) => {
+    mapPlans.push(plan)
+    return null
+  },
+}))
 
 let answerPlan: (response: Response) => void
 let sent: TripRequest[]
@@ -22,6 +28,11 @@ const fail = () =>
 
 beforeEach(() => {
   sent = []
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }))
   Element.prototype.scrollIntoView = vi.fn()
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     if (url.endsWith('/api/health')) return Response.json({ status: 'ok' })
@@ -43,14 +54,18 @@ async function setLoad(user: ReturnType<typeof userEvent.setup>, value: string) 
   await user.type(load, value)
 }
 
-it('describes the planned trip even if the form was edited while waiting', async () => {
+it('sends the edited trip when the form was changed while waiting', async () => {
   const user = userEvent.setup()
   render(<App />)
   await user.click(screen.getByRole('button', { name: 'Compare routes' }))
+  await user.click(screen.getByRole('button', { name: 'Edit trip' }))
   await setLoad(user, '20000')
   succeed()
   await screen.findByRole('region', { name: 'Recommendation' })
-  expect(within(screen.getByRole('form', { name: 'Trip' })).getByText(/42,000 lb/)).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Compare routes' }))
+  succeed()
+  expect(await screen.findByText(/20,000 lb/)).toBeTruthy()
+  expect(sent.map((trip) => trip.load_lb)).toEqual([42_000, 20_000])
 })
 
 it('drops the old recommendation when a different trip fails', async () => {
@@ -64,6 +79,9 @@ it('drops the old recommendation when a different trip fails', async () => {
   await user.click(screen.getByRole('button', { name: 'Compare routes' }))
   fail()
   await screen.findByRole('alert')
+  expect(screen.queryByRole('region', { name: 'Recommendation' })).toBeNull()
+  expect(mapPlans.at(-1)).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Try again' }))
   expect(screen.queryByRole('region', { name: 'Recommendation' })).toBeNull()
 })
 

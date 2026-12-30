@@ -65,9 +65,13 @@ export const formatDateTime = (utc: Date, zone: string) =>
     timeZoneName: 'short',
   }).format(utc)
 
-/** "Sat 8:00 AM" */
-export const formatDayTime = (utc: Date, zone: string) =>
-  formatter(zone, { weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(utc)
+/** "Sat" */
+export const formatDay = (utc: Date, zone: string) =>
+  formatter(zone, { weekday: 'short' }).format(utc)
+
+/** "8:00 AM" */
+export const formatTime = (utc: Date, zone: string) =>
+  formatter(zone, { hour: 'numeric', minute: '2-digit' }).format(utc)
 
 /** "CST" */
 export const zoneLabel = (utc: Date, zone: string) =>
