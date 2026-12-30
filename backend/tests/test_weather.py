@@ -181,3 +181,20 @@ def test_live_open_meteo():
         hours = (window.end - window.start) // HOUR + 1
         assert len(forecast.wind) == len(forecast.rain) == len(forecast.snow) == hours
         assert None not in forecast.at(now + 11 * DAY)
+
+
+@pytest.mark.parametrize(
+    ("reason", "waits"), [("Minutely API request limit exceeded.", 1), ("Daily API request", 0)]
+)
+def test_only_the_per_minute_limit_is_waited_out(monkeypatch, reason, waits):
+    limited = FakeResponse({"error": True, "reason": reason}, 429)
+    answers = iter([limited, FakeResponse([location()])])
+    naps = []
+    monkeypatch.setattr(weather.requests, "get", lambda *a, **k: next(answers))
+    monkeypatch.setattr(weather.time, "sleep", naps.append)
+    try:
+        weather.get_forecasts([Point(40.0, -100.0)], WINDOW)
+    except UpstreamError as error:
+        assert error.code == "weather_rate_limited"
+    assert len(naps) == waits
+    assert all(0 < nap <= 61 for nap in naps)

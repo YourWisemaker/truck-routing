@@ -134,6 +134,10 @@ def fetch_open_meteo(points: list[Point], window: Window) -> list[Forecast]:
     }
     try:
         response = _get(params)
+        if response.status_code == 429 and "Minutely" in response.text:
+            # A few long trips in a row can use up the minute. The next one starts a new count.
+            time.sleep(61 - time.time() % 60)
+            response = _get(params)
         if response.status_code == 429:
             logger.warning("Weather rate limit: %s", response.text[:200])
             raise UpstreamError(

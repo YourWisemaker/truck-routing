@@ -24,7 +24,7 @@ Call budget. Free limits are 600 calls per minute, 5,000 per hour, 10,000 per da
 - When a trip still exceeds the point budget (320 for checkpoints, 170 for heatmap nodes, so one trip stays under the 600 a minute limit), the grid step is coarsened until it fits. The step is sized for 10 mile sampling, so switching between 10, 25 and 50 reuses the same forecasts. The step used is returned as `weather_grid_deg`.
 - Locations are sent in batches, and results are cached in process by grid point for 30 minutes.
 - Django reaches Open-Meteo through a relay function on our Vercel project (`frontend/api/weather.ts`), set by `WEATHER_API_URL`. The relay takes only coordinates and a time window, and Vercel's CDN caches good responses for 30 minutes.
-- HTTP 429 becomes `weather_rate_limited` with a clear message. No silent retry loop.
+- HTTP 429 for the per-minute limit: wait for the next minute and try once more. Three long trips inside 30 seconds triggered it on the hosted app. Hourly and daily limits become `weather_rate_limited` with a clear message right away.
 
 ## Alternatives
 

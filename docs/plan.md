@@ -36,6 +36,7 @@ Run on the hosted app after each release. Last run: 2026-12-31.
 - [x] Phone width (375 px), no sideways scroll
 - [x] Bad input is rejected with a message for each field
 - [x] Each route's miles by level add up to its distance
+- [x] Load rules on real wind: Roswell to Albuquerque, Jan 3, at 42,000 and 29,000 lb
 
 ## Still open
 - [ ] Record the walkthrough ([script](walkthrough.md))
