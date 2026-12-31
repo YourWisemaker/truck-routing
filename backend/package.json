@@ -1,0 +1,9 @@
+{
+  "name": "truck-routing-api",
+  "private": true,
+  "scripts": {
+    "dev": "DEBUG=1 uv run python -m django runserver --settings config.settings",
+    "lint": "uv run ruff check . && uv run ruff format --check .",
+    "test": "uv run pytest"
+  }
+}
