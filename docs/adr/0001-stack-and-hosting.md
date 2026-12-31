@@ -18,6 +18,8 @@ Process model: one gunicorn worker with threads (`--workers 1 --threads 8`). The
 
 Cold start: Render free instances sleep after idle. The frontend pings `GET /api/health` on page load, and shows a "Waking the server" state until it answers. `/api/health` makes no upstream calls.
 
+Repository: one pnpm workspace with Turborepo, run from the root. The API has a `package.json` that only wraps its `uv` commands, so one command checks both apps, and GitHub Actions runs the same tasks. The app folders stay put because Vercel and Render use them as root folders.
+
 ## Alternatives
 
 - Django REST Framework. Three endpoints, no models, no browsable API needed. Serializers would wrap one validation function and add a dependency. Rejected.

@@ -5,13 +5,16 @@ Weather-aware truck routing. React app on Vercel, stateless Django API on Render
 ## Commands
 | Task | Command |
 |---|---|
+| Install both | `pnpm install && (cd backend && uv sync)` |
+| Both dev servers | `pnpm dev` |
+| Everything CI checks | `pnpm turbo run lint test build` |
 | API install | `cd backend && uv sync` |
 | API dev server (port 8000) | `cd backend && DEBUG=1 uv run python -m django runserver --settings config.settings` |
 | API tests | `cd backend && uv run pytest` |
 | One API test | `cd backend && uv run pytest tests/test_risk.py -k wind` |
 | Tests against real APIs | `cd backend && uv run pytest -m live` |
 | API lint and format | `cd backend && uv run ruff check . && uv run ruff format .` |
-| Web install | `cd frontend && pnpm install` |
+| Web install | `pnpm install` from the repo root (one lockfile, at the root) |
 | Web dev server (port 5173) | `cd frontend && pnpm dev`, or `pnpm dev:mock` without the API |
 | Web checks | `cd frontend && pnpm lint && pnpm test && pnpm build` |
 
@@ -25,6 +28,7 @@ Weather-aware truck routing. React app on Vercel, stateless Django API on Render
 | `frontend/src/hooks/` | Data loading |
 | `frontend/src/map/` | Everything that touches MapLibre |
 | `frontend/api/weather.ts` | Weather relay, runs on Vercel, not in the bundle |
+| `turbo.json`, `.github/workflows/ci.yml` | Tasks for both apps, and the checks on every PR and push to `main` |
 | `docs/adr/` | Why things are the way they are |
 
 ## Rules

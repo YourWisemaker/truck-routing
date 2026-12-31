@@ -235,7 +235,7 @@ curl -X POST https://truck-routing-api-w4r7.onrender.com/api/plan \
 ## Project structure
 
 ```text
-backend/                     Django API
+backend/                     Django API (package.json only holds the Turborepo scripts)
   config/                    Settings, URLs, CORS
   planner/
     views.py  validation.py  HTTP layer and input checks
@@ -257,23 +257,24 @@ frontend/                    React app
     mocks/                   Mock storm for development
 docs/                        PRD, architecture, API contract, ADRs
 render.yaml                  Render service definition
+turbo.json                   Turborepo tasks for both apps
+.github/workflows/ci.yml     Lint, tests and web build on PRs and main
 ```
 
 ## Run it locally
 Needs Python 3.13 with [uv](https://docs.astral.sh/uv/), Node 24 and pnpm. No API keys.
 
 ```bash
-cd backend && uv sync && DEBUG=1 uv run python -m django runserver --settings config.settings
-cd frontend && pnpm install && pnpm dev      # http://localhost:5173
+pnpm install && (cd backend && uv sync)
+pnpm dev                                     # web on http://localhost:5173, API on port 8000
 ```
 
-`pnpm dev:mock` runs the web app alone with a built-in storm. Add `?scenario=blocked` to see "Do not depart".
+`cd frontend && pnpm dev:mock` runs the web app alone with a built-in storm. Add `?scenario=blocked` to see "Do not depart".
 
 ## Tests
 ```bash
-cd backend && uv run pytest                  # no network
+pnpm turbo run lint test build               # both apps, no network, same as CI
 cd backend && uv run pytest -m live          # calls the real APIs
-cd frontend && pnpm test && pnpm lint && pnpm build
 ```
 
 ## Deployment
